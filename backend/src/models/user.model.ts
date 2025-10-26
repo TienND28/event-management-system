@@ -40,7 +40,7 @@ const userSchema = new Schema<IUser>(
     avatar: { type: String, default: null },
 
     lastLoginAt: { type: Date, default: null },
-    isVerified: { type: Boolean, default: true },
+    isVerified: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

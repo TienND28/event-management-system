@@ -7,6 +7,8 @@ import { Session } from "../models/session.model";
 import { LoginLog } from "../models/loginLog.model";
 import { generateToken, verifyToken } from "../utils/jwt/jwtUtil";
 import { AUTH_CONFIG } from "../configs/auth.config";
+import { UserService } from "./user.service";
+import { sendVerificationEmail } from "../email/handlers/smtp.handler";
 
 export const AuthService = {
   /** ────────────────────────────────
@@ -28,7 +30,7 @@ export const AuthService = {
   /** ────────────────────────────────
    *   User Management
    *  ──────────────────────────────── */
-  async createUser({
+  async registerUser({
     email,
     password,
     role = "attendee",
@@ -44,14 +46,14 @@ export const AuthService = {
 
     const hashedPassword = await this.hashPassword(password);
 
-    const newUser = new User({
-      name: name.trim(),
+    const newUser = await UserService.createUser({
       email: email.toLowerCase(),
       password: hashedPassword,
       role,
+      name: name.trim(),
     });
 
-    return newUser.save();
+    return newUser;
   },
 
   /** ────────────────────────────────
@@ -134,6 +136,13 @@ export const AuthService = {
       );
       throw new Error(
         "Your account has been deactivated. Please contact the administrator."
+      );
+    }
+
+    if (!user.isVerified) {
+      await this.logFailure(email, "Email not verified", req, String(user._id));
+      throw new Error(
+        "Your email has not been verified. Please check your inbox."
       );
     }
 
